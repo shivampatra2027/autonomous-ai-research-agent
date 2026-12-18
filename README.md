@@ -14,7 +14,7 @@ The project is being developed incrementally, with an emphasis on workflow relia
 
 ## Architecture
 
-```text
+```mermaid
                  Research Query
                        |
                        v
