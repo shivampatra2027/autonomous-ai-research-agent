@@ -14,49 +14,49 @@ The project is being developed incrementally, with an emphasis on workflow relia
 
 ## Architecture
 
+The following diagram illustrates the current n8n workflow architecture.
+
 ```mermaid
-                 Research Query
-                       |
-                       v
-                 Manual Trigger
-                       |
-                       v
-                   Edit Fields
-                       |
-                       v
-                 JavaScript Code
-                       |
-                       v
-                  HTTP Request
-                       |
-                       v
-                Conditional Routing
-                       |
-              +--------+--------+
-              |                 |
-              v                 v
-          Data Branch       Research Branch
-              |                 |
-           Split Out        Hacker News API
-              |                 |
-           Aggregate       Data Processing
-              |                 |
-              +--------+--------+
-                       |
-                       v
-                 AI Processing
-                       |
-                       v
-                Structured Output
-                       |
-                       v
-                  AI Agent
-                       |
-                 Tool Calling
-                       |
-                       v
-                Final AI Output
+flowchart TD
+    A([Manual Trigger]) --> B[Edit Fields]
+    B --> C[JavaScript Code]
+    C --> D[HTTP Request]
+    C --> H[Hacker News HTTP Request]
+
+    D --> E{IF Condition}
+
+    E -->|True| F[Split Out]
+    E -->|False| G[Edit Fields 2]
+
+    F --> I[Edit Fields 1]
+    I --> J[Aggregate]
+
+    J --> K[Basic LLM Chain]
+    K --> L[Structured Output Parser]
+    L --> M[Switch]
+
+    M --> N[AI Agent]
+
+    H --> O[HN Search Code]
+    O --> P[Merge]
+
+    N --> Q[Groq Chat Model]
+    N --> R[Simple Memory]
+    N --> S[HTTP Request Tool]
+
+    P --> T([Combined Research Data])
 ```
+
+### Workflow Components
+
+- **Input Layer:** Manual Trigger and Edit Fields.
+- **Processing Layer:** JavaScript, HTTP Request, IF, Split Out and Aggregate.
+- **AI Layer:** Basic LLM Chain, Groq Chat Model and AI Agent.
+- **Memory Layer:** Simple Memory.
+- **Integration Layer:** Hacker News API and HTTP Request Tool.
+- **Output Layer:** Structured Output Parser and Switch.
+
+> Note: The diagram is a high-level representation based on the current workflow screenshot. Verify the exact node connections and execution paths in n8n before treating it as the definitive implementation diagram.
 
 ## Tech Stack
 
