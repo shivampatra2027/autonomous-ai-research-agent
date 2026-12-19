@@ -258,5 +258,6 @@ git clone https://github.com/shivampatra2027/autonomous-ai-research-agent.git
 *Built with curiosity, automation, and the belief that What if it works?*
 
 <img width="1479" height="337" alt="image" src="https://github.com/user-attachments/assets/af8b6bd4-207b-4161-aaa5-aa2d8f0fd5a3" />
+<img width="803" height="135" alt="image" src="https://github.com/user-attachments/assets/78f9930a-278d-496a-bd67-68085bc8aa38" />
 
 If you find this project interesting, consider giving the repository a star!
