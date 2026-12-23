@@ -12,6 +12,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # gitleaks needs full commit history to scan push/PR commit ranges (default depth is 1).
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
