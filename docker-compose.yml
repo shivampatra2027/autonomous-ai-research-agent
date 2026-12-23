@@ -1,0 +1,55 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:${QDRANT_IMAGE_TAG:-v1.13.6}
+    container_name: qdrant
+    restart: unless-stopped
+    # Bind strictly to localhost so the vector DB is never exposed unauthenticated on your LAN/public interface.
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      # Set QDRANT_API_KEY in .env for authenticated access (required in non-local deployments).
+      - QDRANT__SERVICE__API_KEY=${QDRANT_API_KEY:-}
+    networks:
+      - n8n-net
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  n8n:
+    # Pin N8N_IMAGE_TAG in .env to match or exceed the n8n version that exported workflows/research-agent.json.
+    image: n8nio/n8n:${N8N_IMAGE_TAG:?Set N8N_IMAGE_TAG in .env (e.g., match your local n8n version)}
+    container_name: n8n
+    restart: unless-stopped
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-UTC}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      # Prune old finished executions to prevent unbounded SQLite growth
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - n8n-net
+
+volumes:
+  n8n_data:
+  qdrant_data:
+
+networks:
+  n8n-net:
+    name: n8n-net
+    driver: bridge

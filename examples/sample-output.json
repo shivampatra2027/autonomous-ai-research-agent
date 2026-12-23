@@ -1,0 +1,12 @@
+{
+  "_note": "Illustrative example matching the v2.0 HTTP 202 response contract from workflows/research-agent.json (replace with a captured live output after running scripts/smoke_test.py).",
+  "status": "pending_approval",
+  "request_id": "retrieval-augmented-generation-m4x9k1",
+  "doc_id": "report:retrieval-augmented-generation:intermediate",
+  "approval_url": "http://localhost:5678/webhook-waiting/123?signature=EXAMPLE_SIGNATURE",
+  "topic": "Retrieval Augmented Generation",
+  "difficulty": "Intermediate",
+  "requested_by": "Shivam",
+  "requested_at": "2026-12-23T05:20:00.000Z",
+  "report": "### Deep Dive Report: Retrieval Augmented Generation\n\nSummary grounded in Wikipedia and Hacker News sources...\n\n#### Deep Dive Notes\n- Chunking & overlap tradeoffs\n- Metadata filtering & vector deduplication\n\n#### Follow-up Research Questions\n1. How does hybrid BM25 + dense retrieval improve recall on technical terms?\n2. What minimum similarity score optimizes precision vs. abstention rate?"
+}
