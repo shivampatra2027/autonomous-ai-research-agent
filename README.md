@@ -8,42 +8,52 @@ An end-to-end **agentic AI research automation system** built with **n8n**, **Gr
 
 ## Architecture
 
-```text
-Manual / POST Webhook (x-api-key)
-        │
-        ▼
-Normalize & Validate Input ──(invalid)──▶ HTTP 400 validation_error
-        │
-        ├──▶ Wikipedia API (10s timeout, 3 retries) ──▶ Clean HTML + Entities ──┐
-        └──▶ HN Algolia API (3 pages, 500ms delay)  ──▶ Dedupe + Top 6 ────────┤
-                                                                               ▼
-                                                                      Merge + Check Sources
-                                                                               │
-                                                                 (empty) ──▶ HTTP 404
-                                                                               │
-                                                                               ▼
-                                                          Basic LLM Chain (Structured JSON)
-                                                                               │
-                                                                               ▼
-                                                   Switch (Beginner / Intermediate / Advanced)
-                                                                               │
-                                                                               ▼
-                                              AI Agent (Groq + Gemini Fallback + wikipedia_search)
-                                                                               │
-                                                                               ▼
-                                                    Respond 202 Accepted (+ approval_url, doc_id)
-                                                                               │
-                                                                               ▼
-                                                Wait: Human Approval Form (Decision + Reviewer Notes)
-                                                       ├── Reject ──▶ Rejected Audit Payload
-                                                       └── Approve ─▶ Metadata + 500/50 Chunking
-                                                                      ──▶ Gemini Embeddings
-                                                                      ──▶ Qdrant (approved_research_kb)
+```mermaid
+flowchart TD
+    subgraph IN["1. Trigger & Input Validation"]
+        M["Manual Trigger (Edit Fields)"] --> N["Normalize & Validate (Code in JS)"]
+        W["POST /webhook/research-engine (x-api-key)"] --> N
+        N --> V{"Valid input?"}
+        V -- "No" --> E400["Respond HTTP 400 (validation_error)"]
+    end
 
-Standalone Chat Trigger ──▶ Grounded RAG Agent ◀──▶ research_kb (Qdrant retrieve-as-tool, topK=4)
+    subgraph COLLECT["2. Parallel Collection & Normalization"]
+        V -- "Yes" --> WIKI["Wikipedia MediaWiki API (10s timeout, 3 retries)"]
+        V -- "Yes" --> HN["HN Algolia API (3 pages, 500ms delay, 3 retries)"]
+        WIKI --> WI{"Wiki results > 0?"}
+        WI -- "Yes" --> CLEAN["Split Out -> Clean HTML & Entities -> Aggregate"]
+        WI -- "No" --> EF["Empty Wiki Fallback (empty list)"]
+        CLEAN --> MG["Merge (Combine by Position)"]
+        EF --> MG
+        HN --> HNS["HN Search (Dedupe, Rank, Top 6)"] --> MG
+        MG --> CS{"Any sources > 0?"}
+        CS -- "No" --> E404["Respond HTTP 404 (no_sources_found)"]
+    end
+
+    subgraph AI["3. Synthesis & Agentic Enrichment"]
+        CS -- "Yes" --> LLM["Basic LLM Chain (Groq + Structured Output Parser)"]
+        LLM --> SW{"Switch (Beginner / Intermediate / Advanced)"}
+        SW --> AG["AI Agent (Groq + Gemini Fallback + wikipedia_search)"]
+        AG --> R202["Respond HTTP 202 (report, doc_id, approval_url)"]
+    end
+
+    subgraph HITL["4. Human-in-the-Loop & Persistent RAG Ingestion"]
+        R202 --> WAIT["Wait: Approval Form (Decision + Reviewer Notes)"]
+        WAIT --> DEC{"Approved?"}
+        DEC -- "Reject" --> REJ["Rejected Node (Audit Payload)"]
+        DEC -- "Approve" --> PREP["Prepare RAG Doc (Metadata + Text)"]
+        PREP --> SPLIT["Default Data Loader (Recursive Splitter 500/50)"]
+        SPLIT --> QDB[("Qdrant Vector Store (approved_research_kb)")]
+    end
+
+    subgraph CHAT["5. Standalone Grounded RAG Chat"]
+        CT["Chat Trigger"] --> RC["Rag Chat Again (Grounded AI Agent)"]
+        RC <--> QRET["research_kb Tool (Qdrant topK=4, Gemini Embeddings)"]
+        QRET -. "reads same collection" .-> QDB
+    end
 ```
 
-Full diagram, API contract, RAG schema, threat model, and design tradeoffs: **[`docs/architecture.md`](docs/architecture.md)**.
+Detailed API contract, RAG metadata schema, security threat model, and design tradeoffs: **[`docs/architecture.md`](docs/architecture.md)**.
 
 ---
 
