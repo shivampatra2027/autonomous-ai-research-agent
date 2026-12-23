@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+*.env.local
+*.key
+*.pem
+
+# Local data / volumes
+n8n_data/
+qdrant_data/
+backups/
+
+# Python / OS / Editor
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Evaluation outputs
+evals/results/
